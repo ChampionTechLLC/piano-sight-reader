@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap');
+
+:root {
+  --ink: #1c241c;
+  --muted: #5d6a5d;
+  --accent: #7cb87c;
+  --accent-deep: #2f6b45;
+  --ok: #2a8f4a;
+  --bad: #c0453a;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 15% -10%, #d8efd4 0%, transparent 45%),
+    radial-gradient(ellipse at 90% 10%, #f0e2c8 0%, transparent 40%),
+    linear-gradient(165deg, #eef4ea 0%, #e6ebe2 40%, #f3efe6 100%);
+  background-attachment: fixed;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
