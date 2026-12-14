@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { TrainerView } from './components/TrainerView'
+import { GameView } from './components/GameView'
 import { StatsView } from './components/StatsView'
 import './App.css'
 
-type Tab = 'train' | 'stats'
+type Tab = 'train' | 'game' | 'stats'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('train')
@@ -25,6 +26,13 @@ export default function App() {
           </button>
           <button
             type="button"
+            className={tab === 'game' ? 'tab active' : 'tab'}
+            onClick={() => setTab('game')}
+          >
+            Play game
+          </button>
+          <button
+            type="button"
             className={tab === 'stats' ? 'tab active' : 'tab'}
             onClick={() => setTab('stats')}
           >
@@ -33,7 +41,15 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="app-main">{tab === 'train' ? <TrainerView /> : <StatsView />}</main>
+      <main className="app-main">
+        {tab === 'train' ? (
+          <TrainerView />
+        ) : tab === 'game' ? (
+          <GameView />
+        ) : (
+          <StatsView />
+        )}
+      </main>
     </div>
   )
 }

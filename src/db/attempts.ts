@@ -12,6 +12,8 @@ export async function saveAttempt(record: AnswerRecord): Promise<number> {
     responseTimeMs: record.responseTimeMs,
     timestamp: record.timestamp,
     inputSource: record.inputSource,
+    sequenceIndex: record.sequenceIndex,
+    sequenceLength: record.sequenceLength,
   }
   const id = await db.attempts.add(row)
   if (id === undefined) {
@@ -57,4 +59,8 @@ export async function getNoteAggregates(): Promise<NoteAggregateRow[]> {
 export async function exportAttemptsJson(): Promise<string> {
   const rows = await db.attempts.orderBy('timestamp').toArray()
   return JSON.stringify(rows, null, 2)
+}
+
+export async function clearAllAttempts(): Promise<void> {
+  await db.attempts.clear()
 }

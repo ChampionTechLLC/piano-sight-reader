@@ -12,6 +12,8 @@ export interface AttemptRow {
   responseTimeMs: number
   timestamp: number
   inputSource: InputSource
+  sequenceIndex?: number
+  sequenceLength?: number
 }
 
 export interface NoteAggregateRow {
@@ -31,6 +33,9 @@ class SightReaderDB extends Dexie {
   constructor() {
     super('pianoSightReader')
     this.version(1).stores({
+      attempts: '++id, timestamp, expectedMidi, pitchLabel, correct',
+    })
+    this.version(2).stores({
       attempts: '++id, timestamp, expectedMidi, pitchLabel, correct',
     })
   }

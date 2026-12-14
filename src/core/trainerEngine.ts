@@ -6,6 +6,8 @@ export interface SubmitResult {
   record: AnswerRecord
   streak: number
   nextChallenge: NoteChallenge
+  /** True when the full on-screen series was completed by this press. */
+  sequenceComplete: boolean
 }
 
 export class TrainerEngine {
@@ -26,38 +28,63 @@ export class TrainerEngine {
     return this.streak
   }
 
-  updateSettings(settings: TrainerSettings): void {
-    this.settings = settings
+  getSettings(): TrainerSettings {
+    return { ...this.settings }
+  }
+
+  updateSettings(settings: TrainerSettings, refreshChallenge = true): NoteChallenge {
+    this.settings = { ...settings }
+    if (refreshChallenge) {
+      this.current = createChallenge(this.settings)
+    }
+    return this.current
   }
 
   submit(midi: number, inputSource: InputSource): SubmitResult {
-    const correct = midi === this.current.pitch.midi
+    const expected = this.current.pitches[this.current.cursor]!
+    const correct = midi === expected.midi
     const responseTimeMs = Math.max(0, Math.round(performance.now() - this.current.shownAt))
 
     const record: AnswerRecord = {
       challengeId: this.current.id,
       midi,
-      expectedMidi: this.current.pitch.midi,
+      expectedMidi: expected.midi,
       clef: this.current.clef,
-      pitchLabel: this.current.pitch.label,
+      pitchLabel: expected.label,
       correct,
       responseTimeMs,
       timestamp: Date.now(),
       inputSource,
+      sequenceIndex: this.current.cursor,
+      sequenceLength: this.current.pitches.length,
     }
+
+    let sequenceComplete = false
 
     if (correct) {
       this.streak += 1
+      const nextCursor = this.current.cursor + 1
+      if (nextCursor >= this.current.pitches.length) {
+        sequenceComplete = true
+        this.current = createChallenge(this.settings)
+      } else {
+        this.current = {
+          ...this.current,
+          cursor: nextCursor,
+          shownAt: performance.now(),
+        }
+      }
     } else {
       this.streak = 0
+      // Keep the same note until answered correctly; reset timer for the next try.
+      this.current = { ...this.current, shownAt: performance.now() }
     }
-
-    this.current = createChallenge(this.settings)
 
     return {
       record,
       streak: this.streak,
       nextChallenge: this.current,
+      sequenceComplete,
     }
   }
 }

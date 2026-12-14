@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  clearAllAttempts,
   exportAttemptsJson,
   getNoteAggregates,
   getRecentAttempts,
@@ -18,6 +19,7 @@ export function StatsView() {
   const [recent, setRecent] = useState<AttemptRow[]>([])
   const [aggregates, setAggregates] = useState<NoteAggregateRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [clearing, setClearing] = useState(false)
 
   const refresh = async () => {
     setLoading(true)
@@ -42,9 +44,28 @@ export function StatsView() {
     URL.revokeObjectURL(url)
   }
 
+  const clearHistory = async () => {
+    const hasData = recent.length > 0 || aggregates.length > 0
+    if (!hasData) return
+    const confirmed = window.confirm(
+      'Clear all performance history? This cannot be undone.',
+    )
+    if (!confirmed) return
+    setClearing(true)
+    try {
+      await clearAllAttempts()
+      setRecent([])
+      setAggregates([])
+    } finally {
+      setClearing(false)
+    }
+  }
+
   if (loading) {
     return <p className="muted">Loading stats…</p>
   }
+
+  const hasHistory = recent.length > 0 || aggregates.length > 0
 
   return (
     <div className="stats">
@@ -54,6 +75,14 @@ export function StatsView() {
         </button>
         <button type="button" className="btn btn--ghost" onClick={() => void downloadJson()}>
           Export JSON
+        </button>
+        <button
+          type="button"
+          className="btn btn--danger"
+          disabled={!hasHistory || clearing}
+          onClick={() => void clearHistory()}
+        >
+          {clearing ? 'Clearing…' : 'Clear history'}
         </button>
       </div>
 

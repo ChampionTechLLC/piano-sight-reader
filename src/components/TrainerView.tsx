@@ -1,5 +1,6 @@
 import { StaffDisplay } from './StaffDisplay'
 import { PianoKeyboard } from './PianoKeyboard'
+import { ConstraintsMenu } from './ConstraintsMenu'
 import { useTrainer } from '../hooks/useTrainer'
 import { midiInputProvider } from '../input/midiInputProvider'
 
@@ -7,8 +8,11 @@ export function TrainerView() {
   const {
     challenge,
     streak,
+    bestStreak,
     feedback,
     pressKey,
+    settings,
+    updateSettings,
     midiEnabled,
     midiError,
     enableMidi,
@@ -17,10 +21,16 @@ export function TrainerView() {
 
   return (
     <div className="trainer">
+      <ConstraintsMenu settings={settings} onChange={updateSettings} />
+
       <div className="trainer-readout">
         <div className="readout-card">
           <span className="readout-label">Streak</span>
           <span className="readout-value readout-value--streak">{streak}</span>
+        </div>
+        <div className="readout-card">
+          <span className="readout-label">Longest ever</span>
+          <span className="readout-value readout-value--best">{bestStreak}</span>
         </div>
         {feedback && (
           <div
@@ -34,7 +44,13 @@ export function TrainerView() {
         )}
       </div>
 
-      <StaffDisplay challenge={challenge} flashKey={challenge.id} />
+      <StaffDisplay
+        challenge={challenge}
+        flashKey={challenge.id}
+        verdict={
+          feedback ? (feedback.correct ? 'yes' : 'no') : null
+        }
+      />
 
       <PianoKeyboard
         onKeyPress={pressKey}

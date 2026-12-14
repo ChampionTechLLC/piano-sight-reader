@@ -16,7 +16,10 @@ export interface Pitch {
 
 export interface NoteChallenge {
   id: string
-  pitch: Pitch
+  /** One or more pitches shown together on a single clef (left → right). */
+  pitches: Pitch[]
+  /** Index of the next pitch the player must hit. */
+  cursor: number
   clef: Clef
   shownAt: number
 }
@@ -31,12 +34,17 @@ export interface AnswerRecord {
   responseTimeMs: number
   timestamp: number
   inputSource: InputSource
+  /** Position in the on-screen series (0-based). */
+  sequenceIndex: number
+  sequenceLength: number
 }
 
 export interface TrainerSettings {
   minMidi: number
   maxMidi: number
   clefMode: 'both-random' | 'treble' | 'bass'
+  /** How many notes appear at once (1–10). */
+  noteCount: number
   includeDoubleAccidentals: boolean
 }
 
@@ -44,5 +52,9 @@ export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
   minMidi: 21,
   maxMidi: 108,
   clefMode: 'both-random',
+  noteCount: 1,
   includeDoubleAccidentals: false,
 }
+
+export const MIN_NOTE_COUNT = 1
+export const MAX_NOTE_COUNT = 10

@@ -1,10 +1,26 @@
-import { useMemo } from 'react'
-import { isBlackKey, PIANO_MAX_MIDI, PIANO_MIN_MIDI } from '../core/pitch'
+import { useEffect, useRef, useState } from 'react'
+import { MidiNumbers, Piano } from 'react-piano'
+import 'react-piano/dist/styles.css'
+import { midiToPitch, PIANO_MAX_MIDI, PIANO_MIN_MIDI } from '../core/pitch'
 
-const WHITE_W = 20
-const WHITE_H = 132
-const BLACK_W = 12
-const BLACK_H = 84
+/** Keyboard target width as a fraction of the viewport */
+const VIEWPORT_WIDTH_RATIO = 0.95
+const MIDDLE_C_MIDI = 60
+/** Ignore duplicate play events for the same key (gliss / mouseenter flicker). */
+const DUPLICATE_PRESS_MS = 350
+
+const NOTE_RANGE = {
+  first: PIANO_MIN_MIDI,
+  last: PIANO_MAX_MIDI,
+} as const
+
+// react-piano requires natural (white-key) endpoints; A0 and C8 are natural.
+if (
+  !MidiNumbers.NATURAL_MIDI_NUMBERS.includes(NOTE_RANGE.first) ||
+  !MidiNumbers.NATURAL_MIDI_NUMBERS.includes(NOTE_RANGE.last)
+) {
+  throw new Error('Piano note range endpoints must be natural MIDI notes')
+}
 
 export interface PianoKeyboardProps {
   onKeyPress: (midi: number) => void
@@ -12,111 +28,90 @@ export interface PianoKeyboardProps {
   feedbackCorrect?: boolean | null
 }
 
-interface KeyLayout {
-  midi: number
-  isBlack: boolean
-  whiteIndex: number
+function widthForViewport(): number {
+  if (typeof window === 'undefined') return 1000
+  return Math.floor(window.innerWidth * VIEWPORT_WIDTH_RATIO)
 }
-
-function buildKeys(): KeyLayout[] {
-  const keys: KeyLayout[] = []
-  let whiteIndex = 0
-  for (let midi = PIANO_MIN_MIDI; midi <= PIANO_MAX_MIDI; midi += 1) {
-    const black = isBlackKey(midi)
-    if (!black) {
-      keys.push({ midi, isBlack: false, whiteIndex })
-      whiteIndex += 1
-    } else {
-      keys.push({ midi, isBlack: true, whiteIndex: whiteIndex - 1 })
-    }
-  }
-  return keys
-}
-
-const ALL_KEYS = buildKeys()
-const WHITE_COUNT = ALL_KEYS.filter((k) => !k.isBlack).length
-const TOTAL_WIDTH = WHITE_COUNT * WHITE_W
 
 export function PianoKeyboard({
   onKeyPress,
-  highlightMidi,
   feedbackCorrect,
 }: PianoKeyboardProps) {
-  const blackOffset = useMemo(() => {
-    const map = new Map<number, number>()
-    for (const k of ALL_KEYS) {
-      if (!k.isBlack) continue
-      const prevWhite = ALL_KEYS.filter((w) => !w.isBlack && w.midi < k.midi).length
-      map.set(k.midi, prevWhite * WHITE_W - BLACK_W / 2 + WHITE_W * 0.65)
-    }
-    return map
+  const [width, setWidth] = useState(widthForViewport)
+  const [hoveredMidi, setHoveredMidi] = useState<number | null>(null)
+  const lastPressRef = useRef<{ midi: number; at: number } | null>(null)
+
+  useEffect(() => {
+    const update = () => setWidth(widthForViewport())
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
   }, [])
 
+  const feedbackClass =
+    feedbackCorrect === true
+      ? 'piano-wrap--ok'
+      : feedbackCorrect === false
+        ? 'piano-wrap--bad'
+        : ''
+
+  const hoveredLabel =
+    hoveredMidi === null ? null : midiToPitch(hoveredMidi, false).label
+
   return (
-    <div className="piano-wrap">
+    <div className={`piano-wrap ${feedbackClass}`}>
+      {hoveredLabel && (
+        <div className="piano-hover-label" aria-live="polite">
+          {hoveredLabel}
+        </div>
+      )}
       <div
-        className="piano"
-        style={{ width: TOTAL_WIDTH }}
-        role="group"
-        aria-label="88-key piano"
+        className="piano-react-root"
+        onPointerLeave={() => setHoveredMidi(null)}
+        onPointerOver={(event) => {
+          const target = event.target as HTMLElement | null
+          const key = target?.closest?.('.ReactPiano__Key') as HTMLElement | null
+          if (!key) return
+          const label = key.querySelector('[data-midi]') as HTMLElement | null
+          const midi = label?.dataset.midi
+          if (midi) setHoveredMidi(Number(midi))
+        }}
       >
-        {ALL_KEYS.filter((k) => !k.isBlack).map((key) => {
-          const active = highlightMidi === key.midi
-          const state =
-            active && feedbackCorrect === true
-              ? 'correct'
-              : active && feedbackCorrect === false
-                ? 'wrong'
-                : active
-                  ? 'active'
-                  : ''
-          return (
-            <button
-              key={key.midi}
-              type="button"
-              className={`piano-key piano-key--white ${state}`}
-              style={{
-                left: key.whiteIndex * WHITE_W,
-                width: WHITE_W,
-                height: WHITE_H,
-              }}
-              onPointerDown={(e) => {
-                e.preventDefault()
-                onKeyPress(key.midi)
-              }}
-              aria-label={`MIDI ${key.midi}`}
-            />
-          )
-        })}
-        {ALL_KEYS.filter((k) => k.isBlack).map((key) => {
-          const left = blackOffset.get(key.midi) ?? 0
-          const active = highlightMidi === key.midi
-          const state =
-            active && feedbackCorrect === true
-              ? 'correct'
-              : active && feedbackCorrect === false
-                ? 'wrong'
-                : active
-                  ? 'active'
-                  : ''
-          return (
-            <button
-              key={key.midi}
-              type="button"
-              className={`piano-key piano-key--black ${state}`}
-              style={{
-                left,
-                width: BLACK_W,
-                height: BLACK_H,
-              }}
-              onPointerDown={(e) => {
-                e.preventDefault()
-                onKeyPress(key.midi)
-              }}
-              aria-label={`MIDI ${key.midi}`}
-            />
-          )
-        })}
+        <Piano
+          className="piano-react"
+          noteRange={NOTE_RANGE}
+          width={width}
+          playNote={() => {
+            /* Tone + scoring happen in onPlayNoteInput via onKeyPress */
+          }}
+          stopNote={() => {
+            /* Decay is handled by the tone player envelope */
+          }}
+          onPlayNoteInput={(midiNumber, { prevActiveNotes }) => {
+            // Already-held key: ignore gliss/mouseenter re-fires.
+            if (prevActiveNotes.includes(midiNumber)) return
+
+            const now = performance.now()
+            const last = lastPressRef.current
+            if (
+              last &&
+              last.midi === midiNumber &&
+              now - last.at < DUPLICATE_PRESS_MS
+            ) {
+              return
+            }
+            lastPressRef.current = { midi: midiNumber, at: now }
+            onKeyPress(midiNumber)
+          }}
+          renderNoteLabel={({ midiNumber }) => (
+            <span
+              className={`piano-note-meta${midiNumber === MIDDLE_C_MIDI ? ' piano-note-meta--middle-c' : ''}`}
+              data-midi={midiNumber}
+            >
+              {midiNumber === MIDDLE_C_MIDI ? 'C4' : null}
+            </span>
+          )}
+        />
       </div>
     </div>
   )

@@ -71,6 +71,102 @@
   margin: 0 auto;
 }
 
+.constraints {
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, white 74%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+.constraints-title {
+  margin: 0 0 0.7rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.constraints-grid {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1.5fr) repeat(3, minmax(7.5rem, 1fr));
+  gap: 0.85rem 1rem;
+  align-items: end;
+}
+
+.constraints-grid--compact {
+  grid-template-columns: minmax(16rem, 1.5fr) repeat(2, minmax(7.5rem, 1fr));
+}
+
+.constraints-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.constraints-field > span,
+.constraints-field > legend {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding: 0;
+}
+
+.constraints-field select {
+  appearance: none;
+  border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  border-radius: 0.4rem;
+  background: #fff;
+  color: var(--ink);
+  padding: 0.45rem 0.65rem;
+  min-height: 2.25rem;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  user-select: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seg.active {
+  background: color-mix(in oklab, var(--accent) 24%, white);
+  border-color: color-mix(in oklab, var(--accent-deep) 35%, transparent);
+  font-weight: 600;
+}
+
+@media (max-width: 920px) {
+  .constraints-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .constraints-grid .constraints-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .trainer-readout {
   display: flex;
   flex-wrap: wrap;
@@ -117,6 +213,16 @@
   color: var(--accent-deep);
 }
 
+.readout-value--best {
+  color: var(--ink);
+}
+
+.readout-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: -0.05rem;
+}
+
 .staff-panel {
   border-radius: 0.85rem;
   padding: 0.75rem 0.5rem 0.35rem;
@@ -128,14 +234,47 @@
   animation: note-flash 0.45s ease;
 }
 
+.staff-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 160px;
+}
+
 .staff-canvas {
   display: flex;
   justify-content: center;
-  min-height: 160px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .staff-canvas svg {
   max-width: 100%;
+}
+
+.staff-verdict {
+  flex: 0 0 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 2.5rem;
+}
+
+.verdict {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  animation: pop 0.2s ease;
+}
+
+.verdict--yes {
+  color: var(--ok);
+}
+
+.verdict--no {
+  color: var(--bad);
 }
 
 .staff-hint {
@@ -147,64 +286,83 @@
 }
 
 .piano-wrap {
-  overflow-x: auto;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 1.75rem;
   padding-bottom: 0.5rem;
-  -webkit-overflow-scrolling: touch;
-}
-
-.piano {
   position: relative;
-  height: 132px;
-  margin: 0 auto;
-  user-select: none;
-  touch-action: none;
+  overflow: visible;
 }
 
-.piano-key {
+.piano-hover-label {
   position: absolute;
   top: 0;
-  border: 1px solid #2a2a2a;
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.08s ease, transform 0.08s ease;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent-deep);
+  background: color-mix(in oklab, white 88%, var(--accent));
+  border: 1px solid color-mix(in oklab, var(--accent-deep) 28%, transparent);
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  pointer-events: none;
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--ink) 12%, transparent);
 }
 
-.piano-key--white {
-  background: linear-gradient(#fbfaf7, #ebe7df);
+.piano-react-root {
+  width: 95vw;
+  max-width: 95vw;
+}
+
+.piano-react .ReactPiano__Key--natural {
+  border-radius: 0 0 5px 5px;
+}
+
+.piano-react .ReactPiano__Key--accidental {
   border-radius: 0 0 4px 4px;
-  z-index: 1;
 }
 
-.piano-key--black {
-  background: linear-gradient(#3a3a3a, #151515);
-  border-radius: 0 0 3px 3px;
-  z-index: 2;
+.piano-react .ReactPiano__Key:hover.ReactPiano__Key--natural {
+  background: #fff3b0;
 }
 
-.piano-key--white:active,
-.piano-key--white.active {
-  background: #d9d3c8;
-  transform: translateY(1px);
+.piano-react .ReactPiano__Key:hover.ReactPiano__Key--accidental {
+  background: #3f5f3f;
 }
 
-.piano-key--black:active,
-.piano-key--black.active {
-  background: #4a4a4a;
+.piano-note-meta {
+  pointer-events: none;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--accent-deep);
 }
 
-.piano-key.correct {
+.piano-note-meta--middle-c {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.piano-wrap--ok .ReactPiano__Key--active.ReactPiano__Key--natural {
   background: color-mix(in oklab, var(--ok) 55%, white) !important;
 }
 
-.piano-key--black.correct {
+.piano-wrap--ok .ReactPiano__Key--active.ReactPiano__Key--accidental {
   background: color-mix(in oklab, var(--ok) 70%, black) !important;
 }
 
-.piano-key.wrong {
+.piano-wrap--bad .ReactPiano__Key--active.ReactPiano__Key--natural {
   background: color-mix(in oklab, var(--bad) 50%, white) !important;
 }
 
-.piano-key--black.wrong {
+.piano-wrap--bad .ReactPiano__Key--active.ReactPiano__Key--accidental {
   background: color-mix(in oklab, var(--bad) 65%, black) !important;
 }
 
@@ -242,6 +400,17 @@
   border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
 }
 
+.btn--danger {
+  background: color-mix(in oklab, var(--bad) 88%, black);
+  color: #fff8f6;
+}
+
+.btn--danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+}
+
 .muted {
   color: var(--muted);
   margin: 0;
@@ -259,6 +428,124 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.game-start {
+  padding: 1.5rem 1.25rem 1.75rem;
+  border-radius: 0.85rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, white 88%, transparent), color-mix(in oklab, white 65%, transparent)),
+    radial-gradient(circle at 15% 0%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 55%);
+  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+  animation: fade-in 0.4s ease both;
+}
+
+.game-start-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
+.game-start-copy {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.game-start-btn {
+  margin-top: 0.5rem;
+  min-width: 8rem;
+  font-size: 1.05rem;
+  padding: 0.7rem 1.25rem;
+}
+
+.scorecard {
+  max-width: 40rem;
+  margin: 1rem auto 0;
+  padding: 1.5rem 1.35rem 1.6rem;
+  border-radius: 0.9rem;
+  background:
+    linear-gradient(165deg, color-mix(in oklab, white 92%, transparent), color-mix(in oklab, white 70%, transparent)),
+    radial-gradient(circle at 80% 0%, color-mix(in oklab, var(--accent) 20%, transparent), transparent 50%);
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+  animation: rise 0.45s ease both;
+}
+
+.scorecard-eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.scorecard-title {
+  margin: 0.2rem 0 1.1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 700;
+}
+
+.scorecard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.scorecard-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.55rem;
+  background: color-mix(in oklab, white 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+.scorecard-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.scorecard-value {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.scorecard-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.scorecard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 560px) {
+  .scorecard-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .stats-toolbar {
