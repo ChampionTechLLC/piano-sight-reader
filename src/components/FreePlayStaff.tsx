@@ -4,6 +4,8 @@ import type { Pitch, TrainerSettings } from '../core/types'
 import { GrandStaff, type StaffContent } from './GrandStaff'
 
 const MIDDLE_C_MIDI = 60
+/** From B5 up, notes are drawn as high as the letters above the staff. */
+const HIGH_NOTE_MIDI = 83
 
 interface FreePlayStaffProps {
   clefMode: TrainerSettings['clefMode']
@@ -33,14 +35,21 @@ export function FreePlayStaff({ clefMode, pitches, hint }: FreePlayStaffProps) {
     return { visible, hidden, content }
   }, [clefMode, pitches])
 
+  const letterClasses = ['note-letters']
+  if (pitches.length > 6) letterClasses.push('note-letters--many')
+  // One or two letters sit to the right of the notes, so only wider rows can collide.
+  if (pitches.length > 2 && visible.some((p) => p.midi >= HIGH_NOTE_MIDI)) {
+    letterClasses.push('note-letters--raised')
+  }
+
   return (
-    <div className="staff-panel staff-panel--letters">
-      <p className={`note-letters${pitches.length > 6 ? ' note-letters--many' : ''}`}>
-        {pitches.map((pitch) => (
-          <span key={pitch.midi}>{pitch.letter}</span>
-        ))}
-      </p>
+    <div className="staff-panel">
       <div className="staff-row">
+        <p className={letterClasses.join(' ')}>
+          {pitches.map((pitch) => (
+            <span key={pitch.midi}>{pitch.letter}</span>
+          ))}
+        </p>
         <GrandStaff
           content={content}
           label={visible.length > 0 ? `${labels(visible)} on the staff` : 'Blank staff'}
