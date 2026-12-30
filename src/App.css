@@ -256,6 +256,26 @@
   min-height: 340px;
 }
 
+/* Fixed height, so the staff stays put as keys are pressed and released. */
+.note-letters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 3rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-deep);
+}
+
+.note-letters--many {
+  gap: 0.75rem;
+  font-size: 1.6rem;
+}
+
 .staff-canvas {
   grid-column: 2;
   min-width: 0;
@@ -693,6 +713,21 @@ th {
 .phone .staff-canvas svg {
   width: auto;
   height: calc(var(--phone-height) - 2.25rem);
+}
+
+.phone .note-letters {
+  gap: 0.6rem;
+  height: 2rem;
+  font-size: 1.5rem;
+}
+
+.phone .note-letters--many {
+  gap: 0.35rem;
+  font-size: 1.05rem;
+}
+
+.phone .staff-panel--letters .staff-canvas svg {
+  height: calc(var(--phone-height) - 4.25rem);
 }
 
 .phone .staff-hint {

@@ -34,7 +34,12 @@ export function FreePlayStaff({ clefMode, pitches, hint }: FreePlayStaffProps) {
   }, [clefMode, pitches])
 
   return (
-    <div className="staff-panel">
+    <div className="staff-panel staff-panel--letters">
+      <p className={`note-letters${pitches.length > 6 ? ' note-letters--many' : ''}`}>
+        {pitches.map((pitch) => (
+          <span key={pitch.midi}>{pitch.letter}</span>
+        ))}
+      </p>
       <div className="staff-row">
         <GrandStaff
           content={content}
