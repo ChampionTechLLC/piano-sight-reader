@@ -1,16 +1,27 @@
 import { useState } from 'react'
 import { TrainerView } from './components/TrainerView'
-import { GameView } from './components/GameView'
+import { FreePlayView } from './components/FreePlayView'
 import { StatsView } from './components/StatsView'
+import { useIsPhone } from './hooks/useIsPhone'
 import './App.css'
 
-type Tab = 'train' | 'game' | 'stats'
+type Tab = 'train' | 'free-play' | 'stats'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('train')
+  const isPhone = useIsPhone()
 
   return (
-    <div className="app-shell">
+    <div className={isPhone ? 'app-shell phone' : 'app-shell'}>
+      {isPhone && (
+        <div className="rotate-notice">
+          <p className="brand-mark">Turn your phone sideways</p>
+          <p className="muted">
+            If the screen doesn't turn, switch off Portrait Orientation Lock in Control
+            Center.
+          </p>
+        </div>
+      )}
       <header className="app-header">
         <div className="brand">
           <p className="brand-mark">Piano Sight Reader</p>
@@ -26,10 +37,10 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={tab === 'game' ? 'tab active' : 'tab'}
-            onClick={() => setTab('game')}
+            className={tab === 'free-play' ? 'tab active' : 'tab'}
+            onClick={() => setTab('free-play')}
           >
-            Play game
+            Free play
           </button>
           <button
             type="button"
@@ -44,8 +55,8 @@ export default function App() {
       <main className="app-main">
         {tab === 'train' ? (
           <TrainerView />
-        ) : tab === 'game' ? (
-          <GameView />
+        ) : tab === 'free-play' ? (
+          <FreePlayView />
         ) : (
           <StatsView />
         )}

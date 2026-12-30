@@ -16,7 +16,8 @@ class TonePlayer {
 
   async resume(): Promise<void> {
     const ctx = this.ensureContext()
-    if (ctx.state === 'suspended') {
+    // Not just 'suspended': Safari also uses 'interrupted', e.g. after a phone call.
+    if (ctx.state !== 'running') {
       await ctx.resume()
     }
   }

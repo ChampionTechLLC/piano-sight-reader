@@ -42,11 +42,38 @@ export function midiToPitch(midi: number, preferFlat?: boolean): Pitch {
   }
 }
 
-export function pickClefForMidi(midi: number, mode: 'both-random' | Clef): Clef {
-  if (mode === 'treble' || mode === 'bass') return mode
-  if (midi < 55) return 'bass'
-  if (midi > 67) return 'treble'
-  return Math.random() < 0.5 ? 'treble' : 'bass'
+/** Notes the trainer may ask for on each clef: treble from A3 up, bass up to E4. */
+export const CLEF_LIMITS: Record<'both-random' | Clef, { min: number; max: number }> = {
+  treble: { min: 57, max: PIANO_MAX_MIDI },
+  bass: { min: PIANO_MIN_MIDI, max: 64 },
+  'both-random': { min: PIANO_MIN_MIDI, max: PIANO_MAX_MIDI },
+}
+
+/** Used when the chosen range has no notes in common with the clef's limits. */
+const FALLBACK_RANGES: typeof CLEF_LIMITS = {
+  treble: { min: 57, max: 88 },
+  bass: { min: 33, max: 64 },
+  'both-random': { min: 33, max: 88 },
+}
+
+/** The chosen range narrowed to what the clef allows. */
+export function rangeForClef(
+  minMidi: number,
+  maxMidi: number,
+  mode: 'both-random' | Clef,
+): { min: number; max: number } {
+  const limits = CLEF_LIMITS[mode]
+  const min = Math.max(minMidi, limits.min)
+  const max = Math.min(maxMidi, limits.max)
+  return min <= max ? { min, max } : FALLBACK_RANGES[mode]
+}
+
+/** Every clef a key may be written on. */
+export function clefsForMidi(midi: number, mode: 'both-random' | Clef): Clef[] {
+  if (mode === 'treble' || mode === 'bass') return [mode]
+  if (midi < CLEF_LIMITS.treble.min) return ['bass']
+  if (midi > CLEF_LIMITS.bass.max) return ['treble']
+  return ['treble', 'bass']
 }
 
 export function midiInRange(midi: number, min: number, max: number): boolean {

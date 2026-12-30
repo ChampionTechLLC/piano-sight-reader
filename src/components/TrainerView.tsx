@@ -1,8 +1,10 @@
 import { StaffDisplay } from './StaffDisplay'
 import { PianoKeyboard } from './PianoKeyboard'
 import { ConstraintsMenu } from './ConstraintsMenu'
+import { InputBar } from './InputBar'
+import { formatSeconds } from '../core/format'
+import { usePianoVisible } from '../hooks/usePianoVisible'
 import { useTrainer } from '../hooks/useTrainer'
-import { midiInputProvider } from '../input/midiInputProvider'
 
 export function TrainerView() {
   const {
@@ -18,6 +20,15 @@ export function TrainerView() {
     enableMidi,
     disableMidi,
   } = useTrainer()
+  const { pianoAvailable, pianoVisible, togglePiano } = usePianoVisible()
+
+  const hint = pianoVisible
+    ? 'Play this note on the piano below'
+    : midiEnabled
+      ? 'Play this note on your MIDI keyboard'
+      : pianoAvailable
+        ? 'Show the piano or connect a MIDI keyboard to play'
+        : 'Connect a MIDI keyboard to play'
 
   return (
     <div className="trainer">
@@ -39,7 +50,7 @@ export function TrainerView() {
             <span className="readout-label">
               {feedback.correct ? 'Correct' : 'Miss'}
             </span>
-            <span className="readout-value">{feedback.responseTimeMs} ms</span>
+            <span className="readout-value">{formatSeconds(feedback.totalTimeMs)}</span>
           </div>
         )}
       </div>
@@ -47,33 +58,29 @@ export function TrainerView() {
       <StaffDisplay
         challenge={challenge}
         flashKey={challenge.id}
+        hint={hint}
         verdict={
           feedback ? (feedback.correct ? 'yes' : 'no') : null
         }
       />
 
-      <PianoKeyboard
-        onKeyPress={pressKey}
-        highlightMidi={feedback?.pressedMidi ?? null}
-        feedbackCorrect={feedback ? feedback.correct : null}
-      />
+      {pianoVisible && (
+        <PianoKeyboard
+          onKeyPress={pressKey}
+          highlightMidi={feedback?.pressedMidi ?? null}
+          feedbackCorrect={feedback ? feedback.correct : null}
+        />
+      )}
 
-      <div className="midi-bar">
-        {midiInputProvider.isAvailable() ? (
-          midiEnabled ? (
-            <button type="button" className="btn btn--ghost" onClick={disableMidi}>
-              Disconnect MIDI
-            </button>
-          ) : (
-            <button type="button" className="btn" onClick={() => void enableMidi()}>
-              Connect MIDI keyboard
-            </button>
-          )
-        ) : (
-          <p className="muted">MIDI not supported in this browser (optional).</p>
-        )}
-        {midiError && <p className="error-text">{midiError}</p>}
-      </div>
+      <InputBar
+        pianoAvailable={pianoAvailable}
+        pianoVisible={pianoVisible}
+        togglePiano={togglePiano}
+        midiEnabled={midiEnabled}
+        midiError={midiError}
+        enableMidi={enableMidi}
+        disableMidi={disableMidi}
+      />
     </div>
   )
 }

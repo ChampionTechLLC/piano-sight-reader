@@ -1,37 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { formatSeconds } from '../core/format'
 import {
-  clearAllAttempts,
-  exportAttemptsJson,
-  getNoteAggregates,
-  getRecentAttempts,
-} from '../db/attempts'
-import type { AttemptRow, NoteAggregateRow } from '../db/database'
+  MIN_READINGS,
+  summarizeNotes,
+  weakestNotes,
+  type NoteSummary,
+  type Reading,
+} from '../core/noteStats'
+import { clearAllAttempts, exportAttemptsJson, getReadings } from '../db/attempts'
 
-function formatMs(ms: number): string {
-  return `${Math.round(ms)} ms`
-}
+const WEAKEST_COUNT = 5
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleString()
 }
 
+function formatPercent(rate: number): string {
+  return `${Math.round(rate * 100)}%`
+}
+
+function formatResponse(ms: number | null): string {
+  return ms === null ? '—' : formatSeconds(ms)
+}
+
+function clefName(note: NoteSummary): string {
+  return note.clef === 'treble' ? 'Treble' : 'Bass'
+}
+
 export function StatsView() {
-  const [recent, setRecent] = useState<AttemptRow[]>([])
-  const [aggregates, setAggregates] = useState<NoteAggregateRow[]>([])
+  const [readings, setReadings] = useState<Reading[]>([])
   const [loading, setLoading] = useState(true)
   const [clearing, setClearing] = useState(false)
 
   const refresh = async () => {
     setLoading(true)
-    const [r, a] = await Promise.all([getRecentAttempts(40), getNoteAggregates()])
-    setRecent(r)
-    setAggregates(a)
+    setReadings(await getReadings())
     setLoading(false)
   }
 
   useEffect(() => {
     void refresh()
   }, [])
+
+  const { notes, weakest } = useMemo(() => {
+    const notes = [...summarizeNotes(readings).values()].sort(
+      (a, b) => a.midi - b.midi || a.key.localeCompare(b.key),
+    )
+    return { notes, weakest: weakestNotes(notes, WEAKEST_COUNT) }
+  }, [readings])
+
+  const hasHistory = readings.length > 0
 
   const downloadJson = async () => {
     const json = await exportAttemptsJson()
@@ -45,17 +63,15 @@ export function StatsView() {
   }
 
   const clearHistory = async () => {
-    const hasData = recent.length > 0 || aggregates.length > 0
-    if (!hasData) return
+    if (!hasHistory) return
     const confirmed = window.confirm(
-      'Clear all performance history? This cannot be undone.',
+      'Clear all performance history? This also resets weak-note practice and cannot be undone.',
     )
     if (!confirmed) return
     setClearing(true)
     try {
       await clearAllAttempts()
-      setRecent([])
-      setAggregates([])
+      setReadings([])
     } finally {
       setClearing(false)
     }
@@ -64,8 +80,6 @@ export function StatsView() {
   if (loading) {
     return <p className="muted">Loading stats…</p>
   }
-
-  const hasHistory = recent.length > 0 || aggregates.length > 0
 
   return (
     <div className="stats">
@@ -87,65 +101,72 @@ export function StatsView() {
       </div>
 
       <section className="stats-block">
+        <h2>Your weakest notes</h2>
+        {weakest.length === 0 ? (
+          <p className="muted">
+            Nothing stands out yet. A note is judged once you've seen it {MIN_READINGS}{' '}
+            times.
+          </p>
+        ) : (
+          <>
+            <p className="muted stats-note">
+              Based on the last 10 times you saw each note. Focus on weak notes shows these
+              more often.
+            </p>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Note</th>
+                    <th>Clef</th>
+                    <th>Right first try</th>
+                    <th>Typical time</th>
+                    <th>Shown</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {weakest.map((note) => (
+                    <tr key={note.key}>
+                      <td>{note.pitchLabel}</td>
+                      <td>{clefName(note)}</td>
+                      <td>{formatPercent(note.recentFirstTryRate)}</td>
+                      <td>{formatResponse(note.recentTypicalMs)}</td>
+                      <td>{note.weight.toFixed(1)}× as often</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="stats-block">
         <h2>Per-note averages</h2>
-        {aggregates.length === 0 ? (
-          <p className="muted">No attempts yet — start training.</p>
+        {notes.length === 0 ? (
+          <p className="muted">No notes played yet. Start training to see them here.</p>
         ) : (
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
                   <th>Note</th>
-                  <th>Attempts</th>
-                  <th>Accuracy</th>
+                  <th>Clef</th>
+                  <th>Times seen</th>
+                  <th>Right first try</th>
                   <th>Avg time</th>
                   <th>Last played</th>
                 </tr>
               </thead>
               <tbody>
-                {aggregates.map((row) => (
-                  <tr key={row.noteKey}>
-                    <td>{row.pitchLabel}</td>
-                    <td>{row.attemptCount}</td>
-                    <td>
-                      {Math.round((row.correctCount / row.attemptCount) * 100)}%
-                    </td>
-                    <td>{formatMs(row.avgResponseMs)}</td>
-                    <td>{formatTime(row.lastAttemptAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="stats-block">
-        <h2>Recent attempts</h2>
-        {recent.length === 0 ? (
-          <p className="muted">No attempts logged yet.</p>
-        ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Target</th>
-                  <th>Pressed</th>
-                  <th>Clef</th>
-                  <th>Result</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((row) => (
-                  <tr key={row.id} className={row.correct ? 'row-ok' : 'row-bad'}>
-                    <td>{formatTime(row.timestamp)}</td>
-                    <td>{row.pitchLabel}</td>
-                    <td>{row.midi}</td>
-                    <td>{row.clef}</td>
-                    <td>{row.correct ? 'Correct' : 'Miss'}</td>
-                    <td>{formatMs(row.responseTimeMs)}</td>
+                {notes.map((note) => (
+                  <tr key={note.key}>
+                    <td>{note.pitchLabel}</td>
+                    <td>{clefName(note)}</td>
+                    <td>{note.timesSeen}</td>
+                    <td>{formatPercent(note.firstTryRate)}</td>
+                    <td>{formatResponse(note.avgTimeMs)}</td>
+                    <td>{formatTime(note.lastSeenAt)}</td>
                   </tr>
                 ))}
               </tbody>

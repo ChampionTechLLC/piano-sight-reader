@@ -24,6 +24,9 @@ if (
 
 export interface PianoKeyboardProps {
   onKeyPress: (midi: number) => void
+  onKeyRelease?: (midi: number) => void
+  /** Skip the duplicate-press guard where a repeat can't be mis-scored. */
+  allowFastRepeats?: boolean
   highlightMidi?: number | null
   feedbackCorrect?: boolean | null
 }
@@ -35,6 +38,8 @@ function widthForViewport(): number {
 
 export function PianoKeyboard({
   onKeyPress,
+  onKeyRelease,
+  allowFastRepeats = false,
   feedbackCorrect,
 }: PianoKeyboardProps) {
   const [width, setWidth] = useState(widthForViewport)
@@ -84,8 +89,9 @@ export function PianoKeyboard({
           playNote={() => {
             /* Tone + scoring happen in onPlayNoteInput via onKeyPress */
           }}
-          stopNote={() => {
-            /* Decay is handled by the tone player envelope */
+          stopNote={(midiNumber) => {
+            // Tone decay is handled by the tone player envelope.
+            onKeyRelease?.(midiNumber)
           }}
           onPlayNoteInput={(midiNumber, { prevActiveNotes }) => {
             // Already-held key: ignore gliss/mouseenter re-fires.
@@ -94,6 +100,7 @@ export function PianoKeyboard({
             const now = performance.now()
             const last = lastPressRef.current
             if (
+              !allowFastRepeats &&
               last &&
               last.midi === midiNumber &&
               now - last.at < DUPLICATE_PRESS_MS

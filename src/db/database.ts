@@ -16,17 +16,6 @@ export interface AttemptRow {
   sequenceLength?: number
 }
 
-export interface NoteAggregateRow {
-  /** expectedMidi + pitchLabel */
-  noteKey: string
-  expectedMidi: number
-  pitchLabel: string
-  attemptCount: number
-  correctCount: number
-  avgResponseMs: number
-  lastAttemptAt: number
-}
-
 class SightReaderDB extends Dexie {
   attempts!: EntityTable<AttemptRow, 'id'>
 

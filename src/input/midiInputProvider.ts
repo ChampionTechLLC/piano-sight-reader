@@ -1,60 +1,97 @@
-import type { InputProvider, NoteInputEvent } from './types'
+import type { NoteInputEvent } from './types'
+
+export interface MidiListener {
+  onPress: (event: NoteInputEvent) => void
+  onRelease?: (midi: number) => void
+}
 
 /**
- * Web MIDI hookup — connect when a keyboard is available.
- * Trainer can subscribe alongside the on-screen piano.
+ * Web MIDI connection for the whole app. It outlives any single view: views add and
+ * remove listeners as they come and go, and only `disconnect` closes it.
  */
-export class MidiInputProvider implements InputProvider {
-  readonly id = 'midi'
-  readonly label = 'MIDI keyboard'
-
-  private handler: ((event: NoteInputEvent) => void) | null = null
+export class MidiInputProvider {
+  private connected = false
   private access: MIDIAccess | null = null
-  private listeners = new Map<MIDIInput, (e: MIDIMessageEvent) => void>()
+  private inputs = new Map<MIDIInput, (e: MIDIMessageEvent) => void>()
+  private listeners = new Set<MidiListener>()
+  private statusListeners = new Set<() => void>()
+  private held = new Set<number>()
 
   isAvailable(): boolean {
     return typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator
   }
 
-  async connect(onNoteOn: (event: NoteInputEvent) => void): Promise<void> {
+  isConnected = (): boolean => this.connected
+
+  subscribeStatus = (onChange: () => void): (() => void) => {
+    this.statusListeners.add(onChange)
+    return () => this.statusListeners.delete(onChange)
+  }
+
+  addListener(listener: MidiListener): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  async connect(): Promise<void> {
     if (!this.isAvailable()) {
       throw new Error('Web MIDI is not supported in this browser')
     }
-    this.handler = onNoteOn
-    this.access = await navigator.requestMIDIAccess()
-    this.access.inputs.forEach((input) => this.attachInput(input))
-    this.access.onstatechange = () => {
-      this.access?.inputs.forEach((input) => {
-        if (!this.listeners.has(input)) this.attachInput(input)
-      })
+    const access = await navigator.requestMIDIAccess()
+    this.access = access
+    access.inputs.forEach((input) => this.attachInput(input))
+    access.onstatechange = (event) => {
+      // An unplugged keyboard never sends Note Off for keys that were down.
+      if (event.port?.state === 'disconnected') this.releaseAll()
+      access.inputs.forEach((input) => this.attachInput(input))
     }
+    this.setConnected(true)
   }
 
   disconnect(): void {
-    this.listeners.forEach((listener, input) => {
+    this.inputs.forEach((listener, input) => {
       input.removeEventListener('midimessage', listener)
     })
-    this.listeners.clear()
+    this.inputs.clear()
+    if (this.access) this.access.onstatechange = null
     this.access = null
-    this.handler = null
+    this.releaseAll()
+    this.setConnected(false)
+  }
+
+  private setConnected(connected: boolean): void {
+    this.connected = connected
+    this.statusListeners.forEach((onChange) => onChange())
+  }
+
+  private release(midi: number): void {
+    this.held.delete(midi)
+    this.listeners.forEach((listener) => listener.onRelease?.(midi))
+  }
+
+  private releaseAll(): void {
+    for (const midi of [...this.held]) this.release(midi)
   }
 
   private attachInput(input: MIDIInput): void {
-    if (this.listeners.has(input)) return
+    if (this.inputs.has(input)) return
     const listener = (message: MIDIMessageEvent) => {
       const data = message.data
       if (!data || data.length < 3) return
       const [status, note, velocity] = data
       const command = status & 0xf0
-      if (command !== 0x90 || velocity === 0) return
-      this.handler?.({
-        midi: note,
-        velocity,
-        timestamp: performance.now(),
-      })
+      // Many keyboards send Note On with velocity 0 instead of Note Off.
+      if (command === 0x80 || (command === 0x90 && velocity === 0)) {
+        this.release(note)
+        return
+      }
+      if (command !== 0x90) return
+      this.held.add(note)
+      const event = { midi: note, velocity, timestamp: performance.now() }
+      this.listeners.forEach((l) => l.onPress(event))
     }
     input.addEventListener('midimessage', listener)
-    this.listeners.set(input, listener)
+    this.inputs.set(input, listener)
   }
 }
 

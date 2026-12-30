@@ -87,13 +87,9 @@
 
 .constraints-grid {
   display: grid;
-  grid-template-columns: minmax(16rem, 1.5fr) repeat(3, minmax(7.5rem, 1fr));
+  grid-template-columns: minmax(16rem, 1.5fr) repeat(2, minmax(7.5rem, 1fr));
   gap: 0.85rem 1rem;
   align-items: end;
-}
-
-.constraints-grid--compact {
-  grid-template-columns: minmax(16rem, 1.5fr) repeat(2, minmax(7.5rem, 1fr));
 }
 
 .constraints-field {
@@ -104,6 +100,12 @@
   border: 0;
   padding: 0;
   min-width: 0;
+}
+
+.constraints-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .constraints-field > span,
@@ -123,6 +125,23 @@
   color: var(--ink);
   padding: 0.45rem 0.65rem;
   min-height: 2.25rem;
+}
+
+.focus-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.focus-toggle input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent-deep);
 }
 
 .segmented {
@@ -217,12 +236,6 @@
   color: var(--ink);
 }
 
-.readout-sub {
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-top: -0.05rem;
-}
-
 .staff-panel {
   border-radius: 0.85rem;
   padding: 0.75rem 0.5rem 0.35rem;
@@ -234,31 +247,42 @@
   animation: note-flash 0.45s ease;
 }
 
+/* Equal side columns keep the staff centred whether or not Yes!/No! is showing. */
 .staff-row {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: 160px;
+  min-height: 340px;
 }
 
 .staff-canvas {
-  display: flex;
-  justify-content: center;
-  flex: 1 1 auto;
+  grid-column: 2;
   min-width: 0;
 }
 
 .staff-canvas svg {
+  display: block;
+  margin: 0 auto;
   max-width: 100%;
+  height: auto;
 }
 
 .staff-verdict {
-  flex: 0 0 4.5rem;
+  grid-column: 3;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   min-height: 2.5rem;
+  padding-left: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .staff-verdict {
+    position: absolute;
+    top: 0;
+    right: 0.75rem;
+  }
 }
 
 .verdict {
@@ -430,124 +454,6 @@
   gap: 1.5rem;
 }
 
-.game {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.game-start {
-  padding: 1.5rem 1.25rem 1.75rem;
-  border-radius: 0.85rem;
-  background:
-    linear-gradient(180deg, color-mix(in oklab, white 88%, transparent), color-mix(in oklab, white 65%, transparent)),
-    radial-gradient(circle at 15% 0%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 55%);
-  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  align-items: flex-start;
-  animation: fade-in 0.4s ease both;
-}
-
-.game-start-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 700;
-}
-
-.game-start-copy {
-  margin: 0;
-  max-width: 38rem;
-  color: var(--ink);
-  line-height: 1.45;
-}
-
-.game-start-btn {
-  margin-top: 0.5rem;
-  min-width: 8rem;
-  font-size: 1.05rem;
-  padding: 0.7rem 1.25rem;
-}
-
-.scorecard {
-  max-width: 40rem;
-  margin: 1rem auto 0;
-  padding: 1.5rem 1.35rem 1.6rem;
-  border-radius: 0.9rem;
-  background:
-    linear-gradient(165deg, color-mix(in oklab, white 92%, transparent), color-mix(in oklab, white 70%, transparent)),
-    radial-gradient(circle at 80% 0%, color-mix(in oklab, var(--accent) 20%, transparent), transparent 50%);
-  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
-  animation: rise 0.45s ease both;
-}
-
-.scorecard-eyebrow {
-  margin: 0;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.scorecard-title {
-  margin: 0.2rem 0 1.1rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3vw, 2.1rem);
-  font-weight: 700;
-}
-
-.scorecard-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-}
-
-.scorecard-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 0.55rem;
-  background: color-mix(in oklab, white 78%, transparent);
-  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
-}
-
-.scorecard-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.scorecard-value {
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.scorecard-sub {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.scorecard-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin-top: 1.25rem;
-}
-
-@media (max-width: 560px) {
-  .scorecard-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .stats-toolbar {
   display: flex;
   gap: 0.5rem;
@@ -589,14 +495,9 @@ th {
   font-weight: 600;
 }
 
-.row-ok td:nth-child(5) {
-  color: var(--ok);
-  font-weight: 600;
-}
-
-.row-bad td:nth-child(5) {
-  color: var(--bad);
-  font-weight: 600;
+.stats-note {
+  margin-bottom: 0.65rem;
+  font-size: 0.9rem;
 }
 
 @keyframes rise {
@@ -661,5 +562,168 @@ th {
   .app-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/*
+ * Phone layout (landscape): controls in a left column, staff filling the rest, no page
+ * scrolling. `display: contents` lifts the nested views into this one grid.
+ */
+.phone {
+  --phone-height: calc(100dvh - 1rem - env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-rows: repeat(4, auto) 1fr;
+  gap: 0.45rem 0.75rem;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.5rem max(0.75rem, env(safe-area-inset-right))
+    calc(0.5rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+
+.phone .app-main,
+.phone .trainer {
+  display: contents;
+}
+
+.phone .app-header {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.phone .brand,
+.phone .constraints-title,
+.phone .constraints-hint,
+.phone .constraints-field > legend {
+  display: none;
+}
+
+.phone .tabs {
+  justify-content: space-between;
+}
+
+.phone .tab {
+  padding: 0.4rem 0.7rem;
+}
+
+.phone .constraints {
+  padding: 0.5rem;
+}
+
+.phone .constraints-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.5rem;
+}
+
+.phone .constraints-grid .constraints-field:first-child {
+  grid-column: 1 / -1;
+}
+
+.phone .constraints-field {
+  gap: 0.15rem;
+}
+
+/* Safari zooms the page when a control with text under 16px gets focus. */
+.phone .constraints-field select {
+  font-size: 16px;
+  padding: 0.3rem 0.5rem;
+}
+
+.phone .focus-toggle {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.phone .segmented {
+  flex-wrap: nowrap;
+}
+
+.phone .seg {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0.45rem 0.3rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.phone .trainer-readout {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  min-height: 3rem;
+}
+
+.phone .readout-card {
+  padding: 0.3rem 0.45rem;
+  white-space: nowrap;
+}
+
+.phone .readout-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+}
+
+.phone .readout-value {
+  font-size: 1.05rem;
+}
+
+.phone .midi-bar .btn {
+  width: 100%;
+}
+
+.phone .midi-bar p {
+  font-size: 0.85rem;
+}
+
+.phone .staff-panel {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: var(--phone-height);
+  padding: 0.25rem 0.5rem;
+}
+
+.phone .staff-row {
+  min-height: 0;
+}
+
+.phone .staff-canvas svg {
+  width: auto;
+  height: calc(var(--phone-height) - 2.25rem);
+}
+
+.phone .staff-hint {
+  padding-bottom: 0;
+}
+
+.phone .stats {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  width: 100%;
+  height: var(--phone-height);
+  margin: 0;
+  overflow-y: auto;
+}
+
+.rotate-notice {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .rotate-notice {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2rem;
+    text-align: center;
+    background: #eef4ea;
   }
 }

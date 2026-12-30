@@ -1,6 +1,13 @@
-import { midiToPitch, PIANO_MAX_MIDI, PIANO_MIN_MIDI } from '../core/pitch'
+import {
+  CLEF_LIMITS,
+  midiInRange,
+  midiToPitch,
+  PIANO_MAX_MIDI,
+  PIANO_MIN_MIDI,
+  rangeForClef,
+} from '../core/pitch'
 import type { TrainerSettings } from '../core/types'
-import { MAX_NOTE_COUNT, MIN_NOTE_COUNT } from '../core/types'
+import { ClefPicker } from './ClefPicker'
 
 const NOTE_OPTIONS = Array.from(
   { length: PIANO_MAX_MIDI - PIANO_MIN_MIDI + 1 },
@@ -10,110 +17,46 @@ const NOTE_OPTIONS = Array.from(
   },
 )
 
-const NOTE_COUNT_OPTIONS = Array.from(
-  { length: MAX_NOTE_COUNT - MIN_NOTE_COUNT + 1 },
-  (_, i) => MIN_NOTE_COUNT + i,
-)
-
 export interface ConstraintsMenuProps {
   settings: TrainerSettings
   onChange: (next: TrainerSettings) => void
-  /** Hide the multi-note series control (e.g. game mode is always single notes). */
-  hideNoteCount?: boolean
 }
 
-export function ConstraintsMenu({
-  settings,
-  onChange,
-  hideNoteCount = false,
-}: ConstraintsMenuProps) {
-  const setClefMode = (clefMode: TrainerSettings['clefMode']) => {
-    onChange({ ...settings, clefMode })
-  }
+export function ConstraintsMenu({ settings, onChange }: ConstraintsMenuProps) {
+  // Show the range actually in use. The saved range is left alone on a clef change,
+  // so switching back to another clef restores it.
+  const limits = CLEF_LIMITS[settings.clefMode]
+  const range = rangeForClef(settings.minMidi, settings.maxMidi, settings.clefMode)
+  const noteOptions = NOTE_OPTIONS.filter((opt) =>
+    midiInRange(opt.midi, limits.min, limits.max),
+  )
 
   const setMinMidi = (minMidi: number) => {
-    onChange({
-      ...settings,
-      minMidi,
-      maxMidi: Math.max(settings.maxMidi, minMidi),
-    })
+    onChange({ ...settings, minMidi, maxMidi: Math.max(range.max, minMidi) })
   }
 
   const setMaxMidi = (maxMidi: number) => {
-    onChange({
-      ...settings,
-      maxMidi,
-      minMidi: Math.min(settings.minMidi, maxMidi),
-    })
-  }
-
-  const setNoteCount = (noteCount: number) => {
-    onChange({ ...settings, noteCount })
+    onChange({ ...settings, maxMidi, minMidi: Math.min(range.min, maxMidi) })
   }
 
   return (
     <section className="constraints" aria-label="Practice constraints">
       <h2 className="constraints-title">Constraints</h2>
 
-      <div
-        className={`constraints-grid${hideNoteCount ? ' constraints-grid--compact' : ''}`}
-      >
-        <fieldset className="constraints-field">
-          <legend>Clef</legend>
-          <div className="segmented" role="radiogroup" aria-label="Clef mode">
-            <label className={settings.clefMode === 'both-random' ? 'seg active' : 'seg'}>
-              <input
-                type="radio"
-                name="clefMode"
-                checked={settings.clefMode === 'both-random'}
-                onChange={() => setClefMode('both-random')}
-              />
-              Both
-            </label>
-            <label className={settings.clefMode === 'treble' ? 'seg active' : 'seg'}>
-              <input
-                type="radio"
-                name="clefMode"
-                checked={settings.clefMode === 'treble'}
-                onChange={() => setClefMode('treble')}
-              />
-              Treble only
-            </label>
-            <label className={settings.clefMode === 'bass' ? 'seg active' : 'seg'}>
-              <input
-                type="radio"
-                name="clefMode"
-                checked={settings.clefMode === 'bass'}
-                onChange={() => setClefMode('bass')}
-              />
-              Bass only
-            </label>
-          </div>
-        </fieldset>
-
-        {!hideNoteCount && (
-          <label className="constraints-field">
-            <span>Notes at once</span>
-            <select
-              value={settings.noteCount}
-              onChange={(e) => setNoteCount(Number(e.target.value))}
-            >
-              {NOTE_COUNT_OPTIONS.map((count) => (
-                <option key={count} value={count}>
-                  {count === 1 ? '1 (single)' : `${count} in a series`}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+      <div className="constraints-grid">
+        <ClefPicker
+          value={settings.clefMode}
+          onChange={(clefMode) => onChange({ ...settings, clefMode })}
+        >
+          <p className="constraints-hint">
+            <strong>Recommended:</strong> Treble A3–E6 · Bass A1–E4 · Both A1–E6
+          </p>
+        </ClefPicker>
 
         <label className="constraints-field">
           <span>Min note</span>
-          <select
-            value={settings.minMidi}
-            onChange={(e) => setMinMidi(Number(e.target.value))}
-          >
-            {NOTE_OPTIONS.map((opt) => (
+          <select value={range.min} onChange={(e) => setMinMidi(Number(e.target.value))}>
+            {noteOptions.map((opt) => (
               <option key={opt.midi} value={opt.midi}>
                 {opt.label}
               </option>
@@ -123,11 +66,8 @@ export function ConstraintsMenu({
 
         <label className="constraints-field">
           <span>Max note</span>
-          <select
-            value={settings.maxMidi}
-            onChange={(e) => setMaxMidi(Number(e.target.value))}
-          >
-            {NOTE_OPTIONS.map((opt) => (
+          <select value={range.max} onChange={(e) => setMaxMidi(Number(e.target.value))}>
+            {noteOptions.map((opt) => (
               <option key={opt.midi} value={opt.midi}>
                 {opt.label}
               </option>
@@ -135,6 +75,16 @@ export function ConstraintsMenu({
           </select>
         </label>
       </div>
+
+      <label className="focus-toggle">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={settings.focusWeakNotes}
+          onChange={(e) => onChange({ ...settings, focusWeakNotes: e.target.checked })}
+        />
+        Focus on weak notes
+      </label>
     </section>
   )
 }

@@ -4,9 +4,9 @@ import { clampNoteCount } from '../core/noteGenerator'
 import { loadSettings, saveSettings } from '../core/settings'
 import type { InputSource, NoteChallenge, TrainerSettings } from '../core/types'
 import { tonePlayer } from '../audio/tonePlayer'
-import { saveAttempt } from '../db/attempts'
+import { getReadings, saveAttempt } from '../db/attempts'
 import { digitalPianoProvider } from '../input/digitalPianoProvider'
-import { midiInputProvider } from '../input/midiInputProvider'
+import { useMidi } from './useMidi'
 
 const BEST_STREAK_STORAGE_KEY = 'piano-sight-reader:best-streak'
 
@@ -23,7 +23,8 @@ function loadBestStreak(): number {
 export interface TrainerFeedback {
   correct: boolean
   pressedMidi: number
-  responseTimeMs: number
+  /** Time since the note first appeared, including any misses. */
+  totalTimeMs: number
 }
 
 export function useTrainer() {
@@ -35,8 +36,6 @@ export function useTrainer() {
   const [streak, setStreak] = useState(0)
   const [bestStreak, setBestStreak] = useState(() => loadBestStreak())
   const [feedback, setFeedback] = useState<TrainerFeedback | null>(null)
-  const [midiEnabled, setMidiEnabled] = useState(false)
-  const [midiError, setMidiError] = useState<string | null>(null)
   const feedbackTimer = useRef<number | null>(null)
   const lastHandledRef = useRef<{ midi: number; at: number } | null>(null)
 
@@ -67,7 +66,7 @@ export function useTrainer() {
       setFeedback({
         correct: result.record.correct,
         pressedMidi: midi,
-        responseTimeMs: result.record.responseTimeMs,
+        totalTimeMs: result.totalTimeMs,
       })
       clearFeedbackSoon()
       await saveAttempt(result.record)
@@ -76,29 +75,21 @@ export function useTrainer() {
   )
 
   useEffect(() => {
+    void getReadings().then((readings) => engineRef.current.loadHistory(readings))
+  }, [])
+
+  useEffect(() => {
     void digitalPianoProvider.connect((event) => {
       void handleNote(event.midi, 'digital-piano')
     })
     return () => digitalPianoProvider.disconnect()
   }, [handleNote])
 
-  const enableMidi = useCallback(async () => {
-    setMidiError(null)
-    try {
-      await midiInputProvider.connect((event) => {
-        void handleNote(event.midi, 'midi')
-      })
-      setMidiEnabled(true)
-    } catch (e) {
-      setMidiError(e instanceof Error ? e.message : 'Could not enable MIDI')
-      setMidiEnabled(false)
-    }
-  }, [handleNote])
-
-  const disableMidi = useCallback(() => {
-    midiInputProvider.disconnect()
-    setMidiEnabled(false)
-  }, [])
+  const handleMidiPress = useCallback(
+    (midi: number) => void handleNote(midi, 'midi'),
+    [handleNote],
+  )
+  const midi = useMidi(handleMidiPress)
 
   const pressKey = useCallback((midi: number) => {
     digitalPianoProvider.emit(midi)
@@ -126,9 +117,6 @@ export function useTrainer() {
     pressKey,
     settings,
     updateSettings,
-    midiEnabled,
-    midiError,
-    enableMidi,
-    disableMidi,
+    ...midi,
   }
 }

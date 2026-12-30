@@ -45,6 +45,8 @@ export interface TrainerSettings {
   clefMode: 'both-random' | 'treble' | 'bass'
   /** How many notes appear at once (1–10). */
   noteCount: number
+  /** Show notes that are missed or slow more often. */
+  focusWeakNotes: boolean
   includeDoubleAccidentals: boolean
 }
 
@@ -53,6 +55,7 @@ export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
   maxMidi: 108,
   clefMode: 'both-random',
   noteCount: 1,
+  focusWeakNotes: true,
   includeDoubleAccidentals: false,
 }
 

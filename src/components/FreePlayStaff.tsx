@@ -1,0 +1,51 @@
+import { useMemo } from 'react'
+import { CLEF_LIMITS, midiInRange } from '../core/pitch'
+import type { Pitch, TrainerSettings } from '../core/types'
+import { GrandStaff, type StaffContent } from './GrandStaff'
+
+const MIDDLE_C_MIDI = 60
+
+interface FreePlayStaffProps {
+  clefMode: TrainerSettings['clefMode']
+  /** Every key currently held, lowest first. Keep the reference stable. */
+  pitches: Pitch[]
+  hint: string
+}
+
+function labels(pitches: Pitch[]): string {
+  return pitches.map((pitch) => pitch.label).join(', ')
+}
+
+export function FreePlayStaff({ clefMode, pitches, hint }: FreePlayStaffProps) {
+  const { visible, hidden, content } = useMemo(() => {
+    const { min, max } = CLEF_LIMITS[clefMode]
+    const visible = pitches.filter((p) => midiInRange(p.midi, min, max))
+    const hidden = pitches.filter((p) => !midiInRange(p.midi, min, max))
+
+    const isTreble = (p: Pitch) =>
+      clefMode === 'both-random' ? p.midi >= MIDDLE_C_MIDI : clefMode === 'treble'
+    const treble = visible.filter(isTreble)
+    const bass = visible.filter((p) => !isTreble(p))
+    const content: StaffContent = {
+      treble: treble.length > 0 ? [treble] : [],
+      bass: bass.length > 0 ? [bass] : [],
+    }
+    return { visible, hidden, content }
+  }, [clefMode, pitches])
+
+  return (
+    <div className="staff-panel">
+      <div className="staff-row">
+        <GrandStaff
+          content={content}
+          label={visible.length > 0 ? `${labels(visible)} on the staff` : 'Blank staff'}
+        />
+      </div>
+      <p className="staff-hint">
+        {hidden.length > 0
+          ? `${labels(hidden)} ${hidden.length === 1 ? 'is' : 'are'} outside the ${clefMode} clef range`
+          : hint}
+      </p>
+    </div>
+  )
+}
