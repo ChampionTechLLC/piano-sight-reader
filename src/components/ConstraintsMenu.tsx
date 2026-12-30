@@ -5,6 +5,7 @@ import {
   PIANO_MAX_MIDI,
   PIANO_MIN_MIDI,
   rangeForClef,
+  RECOMMENDED_RANGES,
 } from '../core/pitch'
 import type { TrainerSettings } from '../core/types'
 import { ClefPicker } from './ClefPicker'
@@ -23,8 +24,7 @@ export interface ConstraintsMenuProps {
 }
 
 export function ConstraintsMenu({ settings, onChange }: ConstraintsMenuProps) {
-  // Show the range actually in use. The saved range is left alone on a clef change,
-  // so switching back to another clef restores it.
+  // Show the range actually in use for this clef.
   const limits = CLEF_LIMITS[settings.clefMode]
   const range = rangeForClef(settings.minMidi, settings.maxMidi, settings.clefMode)
   const noteOptions = NOTE_OPTIONS.filter((opt) =>
@@ -39,6 +39,17 @@ export function ConstraintsMenu({ settings, onChange }: ConstraintsMenuProps) {
     onChange({ ...settings, maxMidi, minMidi: Math.min(range.min, maxMidi) })
   }
 
+  // Each clef choice starts from its recommended notes, including a return after customizing.
+  const setClefMode = (clefMode: TrainerSettings['clefMode']) => {
+    const recommended = RECOMMENDED_RANGES[clefMode]
+    onChange({
+      ...settings,
+      clefMode,
+      minMidi: recommended.min,
+      maxMidi: recommended.max,
+    })
+  }
+
   return (
     <section className="constraints" aria-label="Practice constraints">
       <h2 className="constraints-title">Constraints</h2>
@@ -46,7 +57,7 @@ export function ConstraintsMenu({ settings, onChange }: ConstraintsMenuProps) {
       <div className="constraints-grid">
         <ClefPicker
           value={settings.clefMode}
-          onChange={(clefMode) => onChange({ ...settings, clefMode })}
+          onChange={setClefMode}
         >
           <p className="constraints-hint">
             <strong>Recommended:</strong> Treble A3–E6 · Bass A1–E4 · Both A1–E6

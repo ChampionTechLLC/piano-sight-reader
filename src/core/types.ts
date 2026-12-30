@@ -51,8 +51,9 @@ export interface TrainerSettings {
 }
 
 export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
-  minMidi: 21,
-  maxMidi: 108,
+  // Recommended range for both clefs: A1–E6.
+  minMidi: 33,
+  maxMidi: 88,
   clefMode: 'both-random',
   noteCount: 1,
   focusWeakNotes: true,

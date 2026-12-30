@@ -49,8 +49,8 @@ export const CLEF_LIMITS: Record<'both-random' | Clef, { min: number; max: numbe
   'both-random': { min: PIANO_MIN_MIDI, max: PIANO_MAX_MIDI },
 }
 
-/** Used when the chosen range has no notes in common with the clef's limits. */
-const FALLBACK_RANGES: typeof CLEF_LIMITS = {
+/** Recommended starting range for each clef choice: Treble A3–E6, Bass A1–E4, Both A1–E6. */
+export const RECOMMENDED_RANGES: typeof CLEF_LIMITS = {
   treble: { min: 57, max: 88 },
   bass: { min: 33, max: 64 },
   'both-random': { min: 33, max: 88 },
@@ -65,7 +65,7 @@ export function rangeForClef(
   const limits = CLEF_LIMITS[mode]
   const min = Math.max(minMidi, limits.min)
   const max = Math.min(maxMidi, limits.max)
-  return min <= max ? { min, max } : FALLBACK_RANGES[mode]
+  return min <= max ? { min, max } : RECOMMENDED_RANGES[mode]
 }
 
 /** Every clef a key may be written on. */
